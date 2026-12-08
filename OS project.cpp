@@ -22,14 +22,24 @@ void roundRobinScheduler(vector<Process>& processes, int timeQuantum) {
     vector<int> startTimes(n, -1);
     vector<int> endTimes(n, -1);
 
-    while (completedProcesses < n) {
-        // Add processes to the ready queue that have arrived by the current time
-        for (int i = 0; i < n; i++) {
+    vector<int> arrivalOrder(n);
+    for (int i = 0; i < n; i++) {
+        arrivalOrder[i] = i;
+    }
+    stable_sort(arrivalOrder.begin(), arrivalOrder.end(), [&](int a, int b) {
+        return processes[a].arrivalTime < processes[b].arrivalTime;
+    });
+    auto addArrivals = [&]() {
+        for (int i : arrivalOrder) {
             if (processes[i].arrivalTime <= currentTime && processes[i].remainingTime > 0 && startTimes[i] == -1) {
                 readyQueue.push(i);
                 startTimes[i] = currentTime;
             }
         }
+    };
+
+    while (completedProcesses < n) {
+        addArrivals();
 
         if (readyQueue.empty()) {
             currentTime++;
@@ -43,6 +53,8 @@ void roundRobinScheduler(vector<Process>& processes, int timeQuantum) {
         processes[idx].remainingTime -= executionTime;
         currentTime += executionTime;
 
+        // New arrivals during the slice must enter before the expired process.
+        addArrivals();
         if (processes[idx].remainingTime == 0) {
             completedProcesses++;
             processes[idx].finishTime = currentTime;
